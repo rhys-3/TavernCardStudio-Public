@@ -79,7 +79,7 @@ Prompt Template 有两组独立开关：**处理生成内容**决定发送给模
 | 让状态进入关键词扫描 | 脚本在扫描前注入 `injectPrompts([{ position: 'none', should_scan: true, ... }])` | 只在当前聊天有效，要处理切聊天、重生成与 swipe |
 | 直接激活或读取指定条目 | EJS 的 `activewi`、`getwi` | `activewi` 要在 `[GENERATE:BEFORE]` 一类条目里调用；`getwi` 绕过世界书逻辑 |
 
-脚本注入的片段与边界见 [地点扫描与树状设定](../.agents/skills/tavern-worldbook/references/location-scan.md)。条目级装饰器另有 `@@activate`（忽略绿灯关键词，视为常驻）与 `@@dont_activate`（禁止激活，`activewi` 也拦下）。
+脚本注入的片段与边界见 [地点树与地点扫描](../.agents/skills/tavern-worldbook/references/location-scan.md)。条目级装饰器另有 `@@activate`（忽略绿灯关键词，视为常驻）与 `@@dont_activate`（禁止激活，`activewi` 也拦下）。
 
 ## 深度条目与角色
 

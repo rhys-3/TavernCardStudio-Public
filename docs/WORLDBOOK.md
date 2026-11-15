@@ -160,7 +160,7 @@
 
 地点由变量驱动时，把注入路径写进创作说明，并按“移动到另一个地区后条目是否切换”实测一次。变量不在扫描文本里，和条目正文是否进入提示词是两件事。
 
-多层范围关键词的命中例子，以及 `injectPrompts` 的扫描专用注入片段见 [地点扫描与树状设定](../.agents/skills/tavern-worldbook/references/location-scan.md)。这属于按需的进阶用法，不自动加入普通新卡。
+分级地点路径的写法、多层范围关键词的命中例子，以及用 `injectPrompts` 做扫描专用注入的脚本见 [地点树与地点扫描](../.agents/skills/tavern-worldbook/references/location-scan.md)。这属于按需的进阶用法，不自动加入普通新卡。
 
 ## 注入位置与顺序
 

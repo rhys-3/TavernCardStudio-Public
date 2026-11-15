@@ -142,7 +142,7 @@ EJS 由 Prompt Template 扩展处理，可以写在提示词、角色卡字段�
 
 在条目正文里同时用宿主宏、变量和 EJS 属于进阶用法。宏由 SillyTavern 在扫描时替换，`<% %>` 由 Prompt Template 按阶段执行，变量分多层作用域，缺失值与生成／渲染阶段可用的字段也各不相同。约定与独立小示例见 [世界书里的宏、EJS 与变量](WORLDBOOK-TEMPLATING.md)。
 
-变量不会自动进入世界书关键词扫描。变量里的当前地点、界面状态和 MVU 的 `stat_data` 都只是数据，不会命中绿灯条目；要让状态驱动激活，需要脚本在扫描前把内容注入允许扫描的位置，见 [地点扫描与树状设定](../.agents/skills/tavern-worldbook/references/location-scan.md)。
+变量不会自动进入世界书关键词扫描。变量里的当前地点、界面状态和 MVU 的 `stat_data` 都只是数据，不会命中绿灯条目；要让状态驱动激活，需要脚本在扫描前把内容注入允许扫描的位置，见 [地点树与地点扫描](../.agents/skills/tavern-worldbook/references/location-scan.md)。
 
 ## 选择建议
 

@@ -5,7 +5,7 @@ description: 设计或修改 SillyTavern 世界书的蓝绿灯、关键词、分
 
 # 世界书设计
 
-需要按变量状态驱动关键词扫描，或用关键词表达多层范围与树状关系时，再读 [地点扫描与树状设定](references/location-scan.md)；普通卡无需加载该进阶方案。
+需要用变量记录当前所在地（分级路径、级名与条目用词对齐）、按变量状态驱动关键词扫描，或用关键词表达多层范围与树状关系时，再读 [地点树与地点扫描](references/location-scan.md)；普通卡无需加载该进阶方案。
 
 需要在条目中用宏、EJS 与变量动态生成文本时，读 [动态条目](../../../docs/WORLDBOOK-TEMPLATING.md)；重组分类、拆分文件或整理旧工程时，读 [世界书文件](../../../docs/WORLDBOOK-FILES.md)（含条目 YAML 的 `分类` 键与 `card organize`／`card arrange`）。普通条目无需加载这两种进阶流程。
 
