@@ -3,15 +3,15 @@
 这个文件记录 module.json、schema.ts、正则与世界书条目的来源和边界，供以后升级模板时核对。
 核对时间：2026-09-18（UTC）。只读源码与产物比对，没有执行任何远程卡脚本、第三方脚本或构建产物。
 
-## 固定依赖
+## 默认依赖与参考基线
 
-| 用途 | 地址 | 固定值 |
+| 用途 | 模板默认地址（随上游自动更新） | 源码核对基线（`maintenance/references.lock.json`） |
 | --- | --- | --- |
-| MVU 变量框架 | https://cdn.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate@提交/artifact/bundle.js | 提交 3377b494cd7277230f3056230062124fe117f93f（本地镜像与 jsDelivr 同源） |
-| 官方注册 helper | https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource@提交/dist/util/mvu_zod.js | 提交 69abb272d46bed4057a0dfb31758f6164cb7ecef，sha256 78c40f52d81022d9d769a923a49e673b8babb562656051a7d0410b6b19f45184（4705 B） |
+| MVU 变量框架 | https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js | 提交 3377b494cd7277230f3056230062124fe117f93f（本地镜像与 jsDelivr 同源） |
+| 官方注册 helper | https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js | 提交 69abb272d46bed4057a0dfb31758f6164cb7ecef，sha256 78c40f52d81022d9d769a923a49e673b8babb562656051a7d0410b6b19f45184（4705 B） |
 
-helper 的该提交与浮动地址、tag v0.3.451 当时字节一致；源码路径是 util/mvu_zod.ts（不在 src/ 下）。
-卡里只保留提交固定形式，浮动地址会随上游改动而变。
+helper 的核对提交与当时浮动地址、tag v0.3.451 字节一致；源码路径是 util/mvu_zod.ts（不在 src/ 下）。
+模板默认采用主流不锁死提交号的自动更新 CDN 地址（`dependencies` 仅登记 `url` 与 `purpose`）；需要锁定具体版本的卡片仍可在 URL 中写 `@<提交或版本>` 并填写 `version` 字段。
 
 ## 注册时序
 

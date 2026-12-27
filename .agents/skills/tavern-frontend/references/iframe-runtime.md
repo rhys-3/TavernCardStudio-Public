@@ -27,7 +27,7 @@
 
 ## 3. 依赖与资源审计（`tools/lib/resources.mjs`）
 
-- `dependencies` 每项必须有 `url`、`purpose`、`version` 三个非空字符串；URL 必须是无凭据 HTTPS，且 `decodeURIComponent(url)` 里要包含 `version` 写的字符串；`version` 不能是 `latest`/`main`/`master`/`beta`/`dev`/`head`。
+- `dependencies` 每项必须有 `url`、`purpose` 两个非空字符串，`version` 可选（可省略、留空或写 `latest`/`main` 等浮动标识；若显式填写具体版本号或提交号，则 `decodeURIComponent(url)` 必须包含该字符串）；URL 必须是无凭据 HTTPS 且非开发/局域网地址。
 - 会拦下：`file:`、盘符路径、UNC 路径、`localhost`/`127.`/`0.0.0.0`/`[::1]`/`10.`/`192.168.`/`172.16-31.` 等开发或局域网地址、未在 `dependencies` 声明的外部地址、未知协议。
 - 打包产物（`bundled: true`）：残留的相对资源、残留的裸模块 import 都算错误。
 - 拼出来的动态地址、带宏/模板变量的地址、动态 `fetch`/`import()` 不会被拦，但会进 `dist/<名称>/build-report.json` 的 warnings，需要人工核对。
@@ -57,7 +57,7 @@ jQuery 的作用域在两处不同：
 | 自动导入 | `unplugin-auto-import` 注入 `vue`、`pinia`、`@vueuse/core`、`klona`、`z`、`dedent` 等 | 没有；每个符号都要自己 import，或来自运行时全局 |
 | 未安装的包 | `externals` 把 `jquery`/`lodash`/`toastr`/`vue`/`vue-router`/`yaml`/`zod` 映射到 iframe 全局，其余自动变成 jsDelivr 的 `+esm` 远程 import | 只解析 `node_modules`；远程地址必须声明在 `dependencies` |
 | 样式 | sass/postcss/tailwind、`<style lang='scss'>`、html-loader、remark-loader、`?raw` | Vite 原生 CSS、`?raw`/`?url`；没有 sass/tailwind 构建链 |
-| 交付 | 仓库托管 `dist/`，卡里用 URL 加载 | 默认单文件随卡内嵌；可按 [外链流程](../../../../docs/REMOTE-ASSETS.md) 选择固定版本托管 |
+| 交付 | 仓库托管 `dist/`，卡里用 URL 加载 | 默认单文件随卡内嵌；可按 [外链流程](../../../../docs/REMOTE-ASSETS.md) 选择公开外链托管 |
 
 上游 `util/`（`mvu.ts` 的 `defineMvuDataStore`、`script.ts` 的 `teleportStyle`/`createScriptIdIframe`、`streaming.ts` 的 `mountStreamingMessages`）依赖 pinia、`@vueuse/core`、`klona`、`?raw` 与 html 加载器，属于那套环境。要复用就得按本仓库工具链改写或补依赖。
 
@@ -65,8 +65,8 @@ jQuery 的作用域在两处不同：
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| `未声明的外部资源 <URL>` | 外链没写进 `project.json.dependencies` | 声明 `{url, purpose, version}`，或改成内嵌 |
-| `依赖地址必须包含固定版本或提交` | `version` 不在 URL 里，或写成了 latest/main | 固定到提交或版本号，URL 同步改 |
+| `未声明的外部资源 <URL>` | 外链没写进 `project.json.dependencies` | 在 `dependencies` 声明 `{url, purpose}`（可选 `version`），或改成内嵌 |
+| `依赖地址未包含所声明的 version` | 显式填了具体固定 `version` 但不在 URL 里 | 让 URL 与 `version` 一致，或省略 `version` 改用不锁版本的公开地址 |
 | `成品残留未解析模块 <包名>` | 代码里 import 了没安装的包 | 改用运行时全局，或补依赖（仓库级改动） |
 | `成品残留相对资源 <路径>` | 资源没被内联（动态拼接、运行时构造的 URL） | 改成静态 import 或内联 data URL |
 | `脚本生成了多个文件` | 脚本里 import 了会单独产出文件的资源（如 CSS） | 把界面做成 `html` 或 `vue` 构建 |

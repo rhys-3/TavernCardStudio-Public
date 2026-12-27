@@ -163,14 +163,14 @@ YAML 使用严格解析：重复键、循环别名、自定义标签和 `<<` 合
 | `schemaVersion` | 当前为 2；旧版目录用 `pnpm card migrate` 升级 |
 | `name` | 卡片名，必须与目录名一致 |
 | `modules` | 新建时选择的模板模块记录：`worldbook`、`regex`、`script`、`mvu`、`html`、`vue`；导入卡默认空数组，不是运行时总开关 |
-| `dependencies` | 外部资源数组，每项 `{ url, purpose, version }` |
+| `dependencies` | 外部资源数组，每项 `{ url, purpose, version? }`（`version` 可选） |
 | `avatar` | 头像相对路径或 `null`；导入 PNG 时为 `src/assets/avatar.png` |
 | `runtimeVerified` | 真实宿主核实记录；`null` 表示尚未核实 |
 | `original` | 原件校验信息：`baseline`、`baselineSha256`，导入时还有 `file`、`sha256` |
 | `source` | 创作入口，固定为 `src/index.yaml` |
 | `state` | 兼容数据位置与校验：`{ file: ".card/state.json", sha256 }` |
 
-示例（依赖必须是带固定提交的 HTTPS 地址，下面是模板自带的 MVU）：
+示例（依赖必须是无凭据 HTTPS 地址并写明用途，可不锁版本号随上游自动更新，也可选填 `version` 锁定固定版本；下面是模板自带的 MVU）：
 
 ```json
 {
@@ -179,9 +179,8 @@ YAML 使用严格解析：重复键、循环别名、自定义标签和 `<<` 合
   "modules": ["mvu", "vue"],
   "dependencies": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate@3377b494cd7277230f3056230062124fe117f93f/artifact/bundle.js",
-      "purpose": "公开的 MVU 框架；要求酒馆助手已安装并启用卡内脚本。",
-      "version": "3377b494cd7277230f3056230062124fe117f93f"
+      "url": "https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js",
+      "purpose": "公开的 MVU 变量框架；默认随上游自动更新，要求酒馆助手已安装并启用卡内脚本。"
     }
   ],
   "avatar": null,

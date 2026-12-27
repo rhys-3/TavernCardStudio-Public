@@ -29,7 +29,7 @@
 - **正则 regex**：在请求或显示前替换文本，条目落在 `src/regex/*.yaml`，`替换文件` 指向替换正文，样例写在 `tests/regex.json`。适合隐藏变量更新块、把占位符渲染成界面。
 - **助手脚本 script**：在浏览器内运行的 JavaScript，代码用条目 YAML 的 `文件` 引用，条目落在 `src/scripts/`，能监听酒馆事件、读写变量、加载界面。
 - **EJS 模板**：在请求组装前参与提示词计算的模板，直接写在卡字段或世界书正文里，不需要单独的模块。适合按变量拼提示词。
-- **MVU mvu**：加入固定提交的 MVU 与 Zod 注册器、`src/schema.ts`、四个标准世界书条目、四条完整/流式更新块正则及样例。`src/variables/schema.json` 仅作编辑参考。适合好感度、状态面板、任务列表。
+- **MVU mvu**：加入公开的 MVU 与 Zod 注册器外链（默认随上游自动更新，也可按需固定版本）、`src/schema.ts`、四个标准世界书条目、四条完整/流式更新块正则及样例。`src/variables/schema.json` 仅作编辑参考。适合好感度、状态面板、任务列表。
 - **HTML/Vue 前端**：加入 `src/ui/html/` 或 `src/ui/vue/` 界面工程，构建后通过正则渲染到楼层。把纯文本状态栏变成可交互的界面。
 
 ## 设定放在哪里
@@ -99,7 +99,7 @@
 - [ ] 变量在读取前有初始化路径，缺失时有默认值。
 - [ ] 变量更新规则里提到的每个路径都存在于变量结构中。
 - [ ] 正则的查找表达式在自己的样例文本上测试过，替换结果不会破坏 JSON 或 Markdown 结构。
-- [ ] 脚本不引用私有仓库地址；公开依赖记录在 `project.json` 的 `dependencies`，地址里含固定版本或提交。
+- [ ] 脚本不引用私有仓库地址；公开依赖记录在 `project.json` 的 `dependencies`（无凭据 HTTPS 地址与用途，可随上游自动更新不锁版本，也可按需固定版本）。
 - [ ] 每个正则都有能通过的样例写在 `tests/regex.json`。
 - [ ] 界面在自己的容器宽度下验证过：窄屏不横向溢出，楼层高度变化时布局不互相挤压。
 - [ ] `pnpm card check my-card` 通过，`pnpm card build my-card` 产出到 `dist/my-card/`，导入过的卡再跑 `pnpm card diff my-card`。

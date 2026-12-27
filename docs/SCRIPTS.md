@@ -50,18 +50,18 @@
 - 需要在酒馆页面上挂 Vue 组件时，先用 jQuery 创建挂载点，再挂载，卸载时移除。
 - iframe 内设置的样式只作用于 iframe；要影响酒馆页面，需要把样式复制到宿主文档。
 
-第三方库、图片、音视频等资源都要能通过内嵌或固定版本外链拿到，写法见 [前端资源](FRONTEND.md)。自己写的脚本与界面默认随卡内嵌；要把它们放到公开 Git 再用固定提交外链加载，见 [公开外链资源](REMOTE-ASSETS.md)。公开依赖要在 `project.json` 的 `dependencies` 里登记并带固定版本，否则检查会报错。
+第三方库、图片、音视频等资源都要能通过内嵌或公开 HTTPS 外链拿到，写法见 [前端资源](FRONTEND.md)。自己写的脚本与界面默认随卡内嵌；要把它们放到公开 Git 再用外链加载，见 [公开外链资源](REMOTE-ASSETS.md)。公开依赖要在 `project.json` 的 `dependencies` 里登记无凭据 HTTPS 地址与用途，否则检查会报错。
 
-## 固定版本外链
+## 公开外链
 
-自己写的脚本默认随卡内嵌：条目正文就是构建后的代码，不需要外部地址。要把源码放到公开 Git、由卡里加载时，做法是先构建、再登记、最后写引用：
+自己写的脚本默认随卡内嵌：条目正文就是构建后的代码，不需要外部地址。引用公共运行时（如 MVU、`mvu_zod`）或把自写源码放到公开 Git 由卡里加载时，做法是先准备单文件产物、在 `dependencies` 登记、再写一致的引用地址：
 
-- 按上面的 `构建` 把源码打成单文件，把产物提交到你的仓库。
-- 在 `project.json` 的 `dependencies` 里登记这个地址：无凭据 HTTPS，`version` 写地址里的那串提交号。
+- 自写源码先按上面的 `构建` 打成单文件并发布到公开仓库；公共运行时直接使用其公开 CDN 地址。
+- 在 `project.json` 的 `dependencies` 里登记无凭据 HTTPS 地址与 `purpose`（可不锁版本号随上游自动更新；若自托管需要锁定版本，可在地址中带提交号并选填 `version`）。
 - 脚本条目正文只写加载这一行，地址与登记处完全一致：
 
 ```js
-import 'https://cdn.jsdelivr.net/gh/<owner>/<repo>@<完整提交号>/dist/panel.js';
+import 'https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js';
 ```
 
 ESM 外链要求对方返回 JavaScript MIME 并允许跨域；`$.getScript`、经典 `<script src>` 与 `$.ajax({ url })` 加载的是经典脚本，不能用 `import` 语法。主机响应头、模块与经典脚本的差别、缓存与升级步骤见 [公开外链资源](REMOTE-ASSETS.md)。

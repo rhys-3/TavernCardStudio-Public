@@ -65,7 +65,7 @@ test('HTML assets are embedded; local Vite config is not executed; replacement p
   const encoded = regex.replaceString.match(/atob\("([A-Za-z0-9+/=]+)"\)/)[1];
   assert.equal(Buffer.from(encoded, 'base64').toString('utf8'), preview);
 });
-test('Vue and MVU are independent, fixed external MVU is preserved', async t => {
+test('Vue and MVU are independent, external MVU is preserved', async t => {
   const root = await workspace(t);
   await newCard('Vue', { root, modules: ['vue'] });
   const simple = await buildCard('Vue', root);
@@ -74,13 +74,13 @@ test('Vue and MVU are independent, fixed external MVU is preserved', async t => 
   const built = await buildCard('变量界面', root);
   const report = await readJSON(path.join(built.directory, 'build-report.json'));
   assert.equal(report.dependencies.length, 2);
-  assert.match(report.dependencies[0].url, /@[a-f0-9]{40}\//);
-  assert.match(report.dependencies[1].url, /@69abb272d46bed4057a0dfb31758f6164cb7ecef\/dist\/util\/mvu_zod\.js$/);
+  assert.equal(report.dependencies[0].url, 'https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js');
+  assert.equal(report.dependencies[1].url, 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js');
   assert.equal(report.checks.realTavern, 'not-tested');
   const card = await readJSON(path.join(built.directory, '变量界面.json'));
   assert.equal(card.data.character_book.entries.find(e => e.comment.startsWith('[initvar]')).enabled, false);
   assert.match(card.data.extensions.tavern_helper.scripts[0].content, /import 'https:/);
-  assert.deepEqual(card.data.extensions.tavern_helper.scripts.map(s => s.name), ['MVU 框架（固定提交）', '变量结构（zod 注册）']);
+  assert.deepEqual(card.data.extensions.tavern_helper.scripts.map(s => s.name), ['MVU 框架', '变量结构（zod 注册）']);
   assert.match(card.data.extensions.tavern_helper.scripts[1].content, /registerMvuSchema\(Schema\)/);
 });
 test('failed build leaves previous deliverable intact', async t => {
@@ -91,16 +91,41 @@ test('failed build leaves previous deliverable intact', async t => {
   await assert.rejects(buildCard('原子构建', root), /未声明|开发/);
   assert.deepEqual(await fs.readFile(path.join(built.directory, '原子构建.json')), old);
 });
-test('resource auditing distinguishes resources, missing assets, external versions, and dynamic calls', async () => {
-  const url = 'https://cdn.example.org/lib@1.2.3.js';
-  const dependencies = [{ url, purpose: 'test public dependency', version: '1.2.3' }];
-  assert.deepEqual(validateDependencies(dependencies), []);
-  assert.ok(validateDependencies([{ ...dependencies[0], version: 'latest' }]).length);
-  assert.equal((await auditResources(`import '${url}';`, { file: 'test.js', javascript: true, bundled: true, dependencies })).errors.length, 0);
+test('resource auditing supports unpinned and pinned HTTPS dependencies while blocking undeclared, HTTP, local, and credentialed URLs', async () => {
+  const floatingMvu = 'https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js';
+  const floatingZod = 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
+  const pinnedUrl = 'https://cdn.example.org/lib@1.2.3.js';
+  const unpinnedDeps = [
+    { url: floatingMvu, purpose: 'MVU 变量框架' },
+    { url: floatingZod, purpose: 'MVU Zod 注册器', version: 'latest' },
+  ];
+  assert.deepEqual(validateDependencies(unpinnedDeps), []);
+  assert.deepEqual(validateDependencies([{ url: floatingMvu, purpose: '空版本字符串', version: '' }, { url: floatingZod, purpose: '主分支标识', version: 'main' }]), []);
+  const unpinnedAudit = await auditResources(`import '${floatingMvu}';\nimport { registerMvuSchema } from '${floatingZod}';`, { file: 'test.js', javascript: true, bundled: true, dependencies: unpinnedDeps });
+  assert.deepEqual(unpinnedAudit.errors, []);
+  assert.deepEqual(unpinnedAudit.warnings, []);
+
+  const pinnedDeps = [{ url: pinnedUrl, purpose: 'test public dependency', version: '1.2.3' }];
+  assert.deepEqual(validateDependencies(pinnedDeps), []);
+  assert.match(validateDependencies([{ ...pinnedDeps[0], version: '2.0.0' }])[0], /version（2\.0\.0）/);
+  assert.equal((await auditResources(`import '${pinnedUrl}';`, { file: 'test.js', javascript: true, bundled: true, dependencies: pinnedDeps })).errors.length, 0);
+
+  assert.ok(validateDependencies([{ url: floatingMvu, purpose: '   ' }]).length, '缺少非空 purpose 应拦截');
+  assert.ok(validateDependencies([unpinnedDeps[0], unpinnedDeps[0]]).some(e => e.includes('重复依赖')));
+  assert.ok(validateDependencies([{ url: 'http://cdn.example.org/lib.js', purpose: 'HTTP 外链' }]).some(e => e.includes('无凭据的 HTTPS')));
+  assert.ok(validateDependencies([{ url: 'https://user:pass@cdn.example.org/lib.js', purpose: '账号密码外链' }]).some(e => e.includes('无凭据的 HTTPS')));
+  assert.ok(validateDependencies([{ url: 'https://cdn.example.org/lib.js?token=abc123', purpose: 'token 参数外链' }]).some(e => e.includes('不能携带凭据')));
+  assert.ok(validateDependencies([{ url: 'https://localhost:8443/lib.js', purpose: '本地开发地址' }]).some(e => e.includes('开发或局域网地址')));
+
   assert.ok((await auditResources('<img src="./missing.png">', { bundled: true, file: 'x.html' })).errors.length);
   assert.ok((await auditResources('fetch(prefix + name)', { file: 'x.js', javascript: true })).warnings.length);
   assert.equal(findResourceReferences('<a href="https://example.org">普通链接</a>').references.length, 0);
-  assert.ok((await auditResources('<script src="https://raw.githubusercontent.com/owner/private/main/a.js"></script>', { file: 'x.html' })).errors.length);
+  const undeclared = await auditResources('<script src="https://raw.githubusercontent.com/owner/private/main/a.js"></script>', { file: 'x.html' });
+  assert.ok(undeclared.errors.some(e => e.includes('请在 dependencies 声明外部依赖')));
+  const httpAudit = await auditResources('<script src="http://cdn.example.org/a.js"></script>', { file: 'x.html', dependencies: [{ url: 'http://cdn.example.org/a.js', purpose: 'http' }] });
+  assert.ok(httpAudit.errors.some(e => e.includes('无凭据的 HTTPS')));
+  const credAudit = await auditResources('<script src="https://cdn.example.org/a.js?secret=xyz"></script>', { file: 'x.html', dependencies: [{ url: 'https://cdn.example.org/a.js?secret=xyz', purpose: 'secret' }] });
+  assert.ok(credAudit.errors.some(e => e.includes('不能携带凭据')));
 });
 test('pinned ST group replacement preserves literal dollars and uses named groups and trim strings', () => {
   const regex = { findRegex: '/(?<word>a)(b)/g', replaceString: '$0|$1|$2|$<word>|$$|$&|{{user}}', trimStrings: [] };

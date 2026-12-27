@@ -34,7 +34,7 @@
 - `project.json` 的结构与版本、`project.name` 与目录名一致，以及 `src/index.yaml` 引用与条目 YAML 的重复与越界、文件是否都在 `src/` 内。
 - `src/index.yaml` 的顶层键与条目 YAML 的键是否都在允许列表内；未知键按错误处理，不静默忽略。
 - `project.json.state.sha256` 与 `.card/state.json` 是否一致，`.card/` 里的兼容数据与迁移快照是否原样保留，以及 `original/` 原件与基线的 sha256。
-- 依赖项：无凭据 HTTPS、地址中包含 `version` 所写的固定版本、无重复。
+- 依赖项：无凭据 HTTPS、非开发/局域网地址、声明了 `url` 与非空 `purpose`、无重复（`version` 可选；显式填写具体固定版本时须与地址匹配）。
 - 头像能被解析成 PNG。
 - 世界书条目：`content` 是字符串、`keys` 是数组；已启用但既非常驻、又没有关键字、也没有向量化的条目会给出警告。
 - 正则：id 不重复、`findRegex` 能编译、`replaceString` 是字符串、`placement` 是数组；`substituteRegex` 非 0 时给出警告，因为查找表达式里的宏展开与触发路由只能在真实宿主里核对。
@@ -65,7 +65,7 @@
 
 - 只改文档：检查链接与措辞，不跑构建。
 - 只改文本字段、世界书正文或卡内设定字段：`check` 加一次 `build`。
-- 改脚本、EJS、界面源码或依赖：`check`、`build`，并在 `dependencies` 里更新版本记录。
+- 改脚本、EJS、界面源码或依赖：`check`、`build`，并在 `dependencies` 里同步依赖记录。
 - 改 `src/index.yaml` 或条目 YAML 的引用、模块或 `构建`：先 `check`，再 `build`，导入过的卡再跑 `diff` 确认没有意外差异。
 - 改模板、工具或官方示例：跑 `pnpm verify`；改过参考资料或锁文件再加 `pnpm refs restore` 与 `pnpm verify:refs`。
 

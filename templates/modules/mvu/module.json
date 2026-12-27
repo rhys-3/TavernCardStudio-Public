@@ -1,18 +1,16 @@
 {
   "dependencies": [
     {
-      "url": "https://cdn.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate@3377b494cd7277230f3056230062124fe117f93f/artifact/bundle.js",
-      "purpose": "公开的 MVU 变量框架；要求酒馆助手已安装并启用卡内脚本。",
-      "version": "3377b494cd7277230f3056230062124fe117f93f"
+      "url": "https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js",
+      "purpose": "公开的 MVU 变量框架；默认随上游自动更新，要求酒馆助手已安装并启用卡内脚本。"
     },
     {
-      "url": "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource@69abb272d46bed4057a0dfb31758f6164cb7ecef/dist/util/mvu_zod.js",
-      "purpose": "官方 registerMvuSchema：把 src/schema.ts 里的 zod 结构注册给 MVU，并顺带注册给酒馆助手变量管理器；脚本以固定提交外链导入。",
-      "version": "69abb272d46bed4057a0dfb31758f6164cb7ecef"
+      "url": "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js",
+      "purpose": "官方 registerMvuSchema：把 src/schema.ts 里的 zod 结构注册给 MVU，并顺带注册给酒馆助手变量管理器；默认随上游自动更新。"
     }
   ],
   "scripts": [
-    { "name": "MVU 框架（固定提交）", "source": "loader.js" },
+    { "name": "MVU 框架", "source": "loader.js" },
     { "name": "变量结构（zod 注册）", "source": "register-schema.js", "bundle": true }
   ],
   "worldbook": [

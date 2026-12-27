@@ -12,6 +12,8 @@ import { readYAML } from '../tools/lib/authoring.mjs';
 import { checkProject, applyRegexFixture } from '../tools/lib/validation.mjs';
 
 const TEMPLATE_DIR = path.join(ROOT, 'templates/modules/mvu');
+const MVU_URL = 'https://testingcf.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate/artifact/bundle.js';
+const HELPER_URL = 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 const MVU_COMMIT = '3377b494cd7277230f3056230062124fe117f93f';
 const HELPER_COMMIT = '69abb272d46bed4057a0dfb31758f6164cb7ecef';
 const HELPER_SHA256 = '78c40f52d81022d9d769a923a49e673b8babb562656051a7d0410b6b19f45184';
@@ -41,17 +43,14 @@ function applyAll(regexes, input) {
   return regexes.reduce((text, regex) => applyRegexFixture(regex, text), input);
 }
 
-test('mvu 模板生成四个标准条目、固定依赖与注册脚本', async t => {
+test('mvu 模板生成四个标准条目、自动更新依赖与注册脚本', async t => {
   const root = await workspace(t);
   const dir = await newCard('MVU模板', { root, modules: ['mvu'] });
   const { project, card } = await loadProject('MVU模板', root);
 
   assert.deepEqual(project.modules, ['mvu']);
-  assert.deepEqual(project.dependencies.map(d => d.url), [
-    'https://cdn.jsdelivr.net/gh/MagicalAstrogy/MagVarUpdate@' + MVU_COMMIT + '/artifact/bundle.js',
-    'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource@' + HELPER_COMMIT + '/dist/util/mvu_zod.js',
-  ]);
-  assert.deepEqual(project.dependencies.map(d => d.version), [MVU_COMMIT, HELPER_COMMIT]);
+  assert.deepEqual(project.dependencies.map(d => d.url), [MVU_URL, HELPER_URL]);
+  assert.deepEqual(project.dependencies.map(d => d.version), [undefined, undefined]);
   assert.deepEqual(project.builds, [{ kind: 'script', pointer: '/data/extensions/tavern_helper/scripts/1/content', entry: project.builds[0].entry }]);
   assert.match(project.builds[0].entry, /^src\/scripts\/002-.*\.js$/);
 
@@ -71,9 +70,9 @@ test('mvu 模板生成四个标准条目、固定依赖与注册脚本', async t
   assert.deepEqual(regexes.slice(4).map(r => [r.markdownOnly, r.promptOnly]), [[true, false], [false, true]]);
 
   const scripts = card.data.extensions.tavern_helper.scripts;
-  assert.deepEqual(scripts.map(s => s.name), ['MVU 框架（固定提交）', '变量结构（zod 注册）']);
-  assert.match(scripts[0].content, /MagVarUpdate@3377b494/);
-  assert.ok(scripts[1].content.includes('StageDog/tavern_resource@' + HELPER_COMMIT + '/dist/util/mvu_zod.js'));
+  assert.deepEqual(scripts.map(s => s.name), ['MVU 框架', '变量结构（zod 注册）']);
+  assert.ok(scripts[0].content.includes(MVU_URL));
+  assert.ok(scripts[1].content.includes(HELPER_URL));
   assert.match(scripts[1].content, /registerMvuSchema\(Schema\)/);
   // 注册要尽早：照上游写法在 $() 里同步注册，不能先等 Mvu 就绪，否则可能错过初始化事件。
   assert.match(scripts[1].content, /\$\(\(\) => \{/);
@@ -135,7 +134,7 @@ test('mvu 卡构建：结构随注册脚本内联，zod 不随卡打包', async 
 
   const card = await readJSON(path.join(built.directory, 'MVU构建.json'));
   const register = card.data.extensions.tavern_helper.scripts[1].content;
-  assert.ok(register.includes('StageDog/tavern_resource@' + HELPER_COMMIT + '/dist/util/mvu_zod.js'));
+  assert.ok(register.includes(HELPER_URL));
   assert.match(register, /registerMvuSchema\(Schema\)/);
   assert.match(register, /z\.object\(/);
   assert.match(register, /prefault\(/);
@@ -143,7 +142,7 @@ test('mvu 卡构建：结构随注册脚本内联，zod 不随卡打包', async 
   assert.ok(!register.includes('"zod"') && !register.includes("'zod'"), '注册脚本不能引入另一份 zod');
   assert.ok(!register.includes('require('));
   assert.ok(register.length < 4000, '注册脚本应该很薄，zod 由宿主提供');
-  assert.match(card.data.extensions.tavern_helper.scripts[0].content, /@3377b494cd7277230f3056230062124fe117f93f/);
+  assert.ok(card.data.extensions.tavern_helper.scripts[0].content.includes(MVU_URL));
 });
 
 test('schema 初值解析、夹值与重复解析幂等（只执行仓库模板）', async t => {
@@ -231,15 +230,17 @@ test('check 与 build 都不执行卡内 schema', async t => {
   assert.equal((await checkProject('MVU副作用', root)).report.ok, false, '语法错误要报出来');
 });
 
-test('固定依赖与 NOTES 证据一致，每条正则都有 fixture', async () => {
+test('默认依赖与 NOTES 证据一致，每条正则都有 fixture', async () => {
   const spec = await readJSON(path.join(TEMPLATE_DIR, 'module.json'));
   const notes = await fs.readFile(path.join(TEMPLATE_DIR, 'NOTES.md'), 'utf8');
   const helper = spec.dependencies.find(d => d.url.includes('tavern_resource'));
   const mvu = spec.dependencies.find(d => d.url.includes('MagVarUpdate'));
-  assert.equal(helper.version, HELPER_COMMIT);
-  assert.ok(helper.url.includes('@' + HELPER_COMMIT + '/'));
-  assert.equal(mvu.version, MVU_COMMIT);
-  assert.ok(mvu.url.includes('@' + MVU_COMMIT + '/'));
+  assert.equal(helper.url, HELPER_URL);
+  assert.equal(helper.version, undefined);
+  assert.equal(mvu.url, MVU_URL);
+  assert.equal(mvu.version, undefined);
+  assert.ok(notes.includes(HELPER_URL));
+  assert.ok(notes.includes(MVU_URL));
   assert.ok(notes.includes(HELPER_COMMIT));
   assert.ok(notes.includes(HELPER_SHA256));
   assert.ok(notes.includes(MVU_COMMIT));

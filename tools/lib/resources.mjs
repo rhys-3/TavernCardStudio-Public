@@ -84,14 +84,22 @@ export function findResourceReferences(text, { javascript = false } = {}) {
   if (/<%|\{\{/.test(text) && references.some(r => /<%|\{\{/.test(r.url))) dynamic.push('模板生成的资源地址');
   return { references: [...new Map(references.map(r => [`${r.kind}:${r.url}`, r])).values()], dynamic: [...new Set(dynamic)] };
 }
+const isLocalOrPrivateHost = hostname => /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(hostname);
+const isFloatingVersion = value => /^(latest|main|master|beta|dev|head|floating|auto)$/i.test(value);
+function safeDecodeURI(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
 export function validateDependencies(dependencies) {
   const errors = []; const urls = new Set();
   for (const item of dependencies) {
-    if (!item || typeof item.url !== 'string' || typeof item.purpose !== 'string' || !item.purpose.trim() || typeof item.version !== 'string' || !item.version.trim()) { errors.push('外部依赖必须声明 url、purpose、version。'); continue; }
+    if (!item || typeof item.url !== 'string' || !item.url.trim() || typeof item.purpose !== 'string' || !item.purpose.trim()) { errors.push('外部依赖必须声明 url、purpose。'); continue; }
+    if (item.version !== undefined && item.version !== null && typeof item.version !== 'string') { errors.push(`外部依赖的 version 必须是字符串: ${item.url}`); continue; }
     let url; try { url = new URL(item.url); } catch { errors.push(`依赖地址无效: ${item.url}`); continue; }
     if (url.protocol !== 'https:' || url.username || url.password) errors.push(`公开依赖必须使用无凭据的 HTTPS 地址: ${item.url}`);
+    if (isLocalOrPrivateHost(url.hostname)) errors.push(`公开依赖不能使用开发或局域网地址: ${item.url}`);
     if (urls.has(item.url)) errors.push(`重复依赖: ${item.url}`); urls.add(item.url);
-    if (!decodeURIComponent(item.url).includes(item.version) || /^(latest|main|master|beta|dev|head)$/i.test(item.version)) errors.push(`依赖地址必须包含固定版本或提交: ${item.url}`);
+    const version = typeof item.version === 'string' ? item.version.trim() : '';
+    if (version && !isFloatingVersion(version) && !safeDecodeURI(item.url).includes(version)) errors.push(`依赖地址未包含所声明的 version（${version}）: ${item.url}`);
     if (/\b(token|access_token|authorization|key|secret)=/i.test(url.search)) errors.push(`资源地址不能携带凭据: ${url.origin}${url.pathname}`);
   }
   return errors;
@@ -108,10 +116,12 @@ export async function auditResources(text, { file, dir, dependencies = [], javas
     if (/<%|\{\{|\$\{/.test(url)) { warnings.push(`${file}: 动态资源地址需复核 ${url}`); continue; }
     if (/^(https?:)?\/\//i.test(url)) {
       let parsed; try { parsed = new URL(url.startsWith('//') ? 'https:' + url : url); } catch { errors.push(`${file}: 无效地址 ${url}`); continue; }
-      if (/^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(parsed.hostname)) errors.push(`${file}: 成品不能加载开发或局域网地址 ${url}`);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) errors.push(`${file}: 外部资源必须使用无凭据的 HTTPS 地址 ${url}`);
+      if (/\b(token|access_token|authorization|key|secret)=/i.test(parsed.search)) errors.push(`${file}: 资源地址不能携带凭据 ${parsed.origin}${parsed.pathname}`);
+      if (isLocalOrPrivateHost(parsed.hostname)) errors.push(`${file}: 成品不能加载开发或局域网地址 ${url}`);
       // 协议相对地址按 HTTPS 使用；声明处只能写完整地址，比较时两种写法都算已声明。
       const normalized = url.startsWith('//') ? `https:${url}` : url;
-      if (!dependencies.some(d => d.url === url || d.url === normalized)) errors.push(`${file}: 未声明的外部资源 ${url}。私有资源请内嵌，公开资源请在 dependencies 声明固定版本。`);
+      if (!dependencies.some(d => d.url === url || d.url === normalized)) errors.push(`${file}: 未声明的外部资源 ${url}。私有资源请内嵌，公开资源请在 dependencies 声明外部依赖。`);
       external.push(url); continue;
     }
     if (/^[a-z][a-z\d+.-]*:/i.test(url)) { errors.push(`${file}: 不支持自动打包的资源协议 ${url}`); continue; }

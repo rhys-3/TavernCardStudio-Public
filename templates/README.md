@@ -11,7 +11,7 @@
 | worldbook | 常驻设定和关键词条目示例 | 酒馆世界书功能 |
 | regex | 备注折叠正则与测试样例 | 酒馆正则功能 |
 | script | 消息事件监听与卸载示例 | 酒馆助手 |
-| mvu | 初始状态、固定变量列表/输出协议、更新规则、Zod 4 schema.ts 与注册器、完整/流式四条正则及样例 | 酒馆助手（提供全局 z）、固定提交的 MVU 与 Zod 适配器，加载公开地址需要网络 |
+| mvu | 初始状态、固定变量列表/输出协议、更新规则、Zod 4 schema.ts 与注册器、完整/流式四条正则及样例 | 酒馆助手（提供全局 z）、公开的 MVU 与 Zod 适配器外链（默认随上游自动更新，也可按需固定版本），加载公开地址需要网络 |
 | html | 普通 HTML/CSS/JavaScript 状态栏 | 酒馆助手前端渲染、卡内正则 |
 | vue | Vue 单文件界面；同时选择 mvu 时替换为 MVU 读取界面 | 酒馆助手前端渲染、卡内正则；MVU 按组合决定 |
 
@@ -27,6 +27,6 @@ MVU＋界面组合消费框架自动添加的 `<StatusPlaceHolderImpl/>`，不�
 
 `files` 是模板资源到新卡相对路径的映射。可执行构建入口由工具登记到对应正则或脚本条目的 `构建` 上，不使用私有仓库外链。修改构建行为时同时补充离线资源测试。
 
-MVU 新模板的 `src/schema.ts` 是运行时结构真源，独立注册脚本通过固定提交的 `registerMvuSchema` 接入 MVU。`src/variables/schema.json` 是编辑参考投影；仓库模板测试会校对投影，普通卡的 `check/build` 不执行 Schema，也不会自动重新生成 JSON。
+MVU 新模板的 `src/schema.ts` 是运行时结构真源，独立注册脚本通过公开外链的 `registerMvuSchema` 接入 MVU。`src/variables/schema.json` 是编辑参考投影；仓库模板测试会校对投影，普通卡的 `check/build` 不执行 Schema，也不会自动重新生成 JSON。
 
 固定协议资产为 `modules/mvu/variables.md`、`modules/mvu/format.md`；普通写卡不改宏、标签和操作字段，只改 `schema.ts`、`initvar.json`、`rules.md` 与需要展示的 UI。协议升级与来源证据见 [MVU 模板说明](modules/mvu/NOTES.md)。完整规则由 [MVU skill](../.agents/skills/tavern-mvu/SKILL.md) 和 [Zod skill](../.agents/skills/tavern-mvu-zod/SKILL.md) 按需加载。

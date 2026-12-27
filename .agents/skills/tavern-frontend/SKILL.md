@@ -19,7 +19,7 @@ description: 在 TavernCardStudio 编写卡内 HTML/Vue 楼层界面，连接占
 ## 按本仓库环境实现
 
 - HTML/Vue 用 Vite + singlefile；脚本用 esbuild。没有上游 webpack 的自动导入、`@util/*` 别名或自动 CDN 转换，Vue 等包必须显式 import 并能在本地解析。
-- 自写界面默认随卡内嵌；创作者可选择 [公开固定版本外链](../../../docs/REMOTE-ASSETS.md)，先构建单 HTML、发布到自己的仓库，再配置加载页和依赖。不要把 GitHub blob 页面、Vue/TS 源码当运行地址。Vite 配置由工具提供，不自动执行卡目录中的配置。
+- 自写界面默认随卡内嵌；创作者可选择 [公开外链托管](../../../docs/REMOTE-ASSETS.md)，先构建单 HTML、发布到自己的仓库，再配置加载页和依赖。不要把 GitHub blob 页面、Vue/TS 源码当运行地址。Vite 配置由工具提供，不自动执行卡目录中的配置。
 - `$`、`_`、`z` 等是宿主运行时全局，不是本仓库自动导入。使用注册适配器时沿用宿主同一个 z，见 [Zod 规则](../../../docs/MVU-ZOD.md)。
 - 现有示例与 `templates/modules/{html,vue}/ui/` 可作起点。上游 `defineMvuDataStore` 依赖 Pinia/VueUse 等，未移植前不直接引用。
 

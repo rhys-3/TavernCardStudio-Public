@@ -5,18 +5,26 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { build } from 'esbuild';
 import { z } from 'zod';
-import { ROOT } from '../tools/lib/files.mjs';
+import { ROOT, exists } from '../tools/lib/files.mjs';
 import { loadProject } from '../tools/lib/project.mjs';
 
 // Explicitly reviewed, repository-owned sample only. Never discover or run user schemas.
 const dir = path.join(ROOT, 'cards/示例-雾港调查局');
-const compiled = await build({ entryPoints: [path.join(dir, 'src/schema.ts')], bundle: true, write: false, format: 'cjs', logLevel: 'silent' });
-const moduleObject = { exports: {} };
-vm.runInNewContext(compiled.outputFiles[0].text, { module: moduleObject, exports: moduleObject.exports, z });
-const { Schema } = moduleObject.exports;
+const schemaPath = path.join(dir, 'src/schema.ts');
+let cachedSchema = null;
+async function getSampleSchema() {
+  if (cachedSchema) return cachedSchema;
+  const compiled = await build({ entryPoints: [schemaPath], bundle: true, write: false, format: 'cjs', logLevel: 'silent' });
+  const moduleObject = { exports: {} };
+  vm.runInNewContext(compiled.outputFiles[0].text, { module: moduleObject, exports: moduleObject.exports, z });
+  cachedSchema = moduleObject.exports.Schema;
+  return cachedSchema;
+}
 const plain = value => JSON.parse(JSON.stringify(value));
 
-test('综合示例每个开场初值与结构一致，重复解析不改变状态', async () => {
+test('综合示例每个开场初值与结构一致，重复解析不改变状态', async t => {
+  if (!await exists(schemaPath)) return t.skip('本地未保留 cards/示例-雾港调查局');
+  const Schema = await getSampleSchema();
   const { card } = await loadProject('示例-雾港调查局');
   assert.equal(card.data.name, '雾港调查局');
   const base = JSON.parse(card.data.character_book.entries.find(e => e.comment.includes('[initvar]')).content);
@@ -30,7 +38,9 @@ test('综合示例每个开场初值与结构一致，重复解析不改变状�
   }
 });
 
-test('综合示例容器缺失可恢复，动态线索更新重算只读进展，非法数量与枚举失败', () => {
+test('综合示例容器缺失可恢复，动态线索更新重算只读进展，非法数量与枚举失败', async t => {
+  if (!await exists(schemaPath)) return t.skip('本地未保留 cards/示例-雾港调查局');
+  const Schema = await getSampleSchema();
   const initial = Schema.parse({});
   assert.equal(initial.调查局._进展, '尚未建档');
   initial.调查局.线索 = { 账簿: { 状态: '已核实', 说明: '原件与抄件一致' } };
@@ -45,7 +55,9 @@ test('综合示例容器缺失可恢复，动态线索更新重算只读进展�
   assert.equal(Schema.safeParse({ 调查局: { 线索: { 账簿: { 状态: '已结案' } } } }).success, false);
 });
 
-test('综合示例 JSON Schema 编辑投影与已注册结构保持一致', async () => {
+test('综合示例 JSON Schema 编辑投影与已注册结构保持一致', async t => {
+  if (!await exists(schemaPath)) return t.skip('本地未保留 cards/示例-雾港调查局');
+  const Schema = await getSampleSchema();
   const projection = JSON.parse(await fs.readFile(path.join(dir, 'src/variables/schema.json'), 'utf8'));
   assert.deepEqual(projection, plain(z.toJSONSchema(Schema, { io: 'input' })));
 });

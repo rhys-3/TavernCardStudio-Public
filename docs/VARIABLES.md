@@ -6,7 +6,7 @@ MVU 将状态保存在消息楼层变量的 `stat_data` 中，消费模型更新
 
 ## 标准组成与可编辑边界
 
-`pnpm card new my-card --modules "mvu"` 生成当前仓库的 MVU 骨架：框架加载脚本、Zod 结构与注册脚本、四个世界书条目、完整/流式显示及提示词四条更新块正则，以及正则样例。状态栏另外配显示和提示词正则：有界面时渲染固定占位符，无界面时仅隐藏它。脚本和公开依赖固定提交，自写内容默认随卡内嵌，也可按 [外链资源](REMOTE-ASSETS.md) 托管。旧卡不会因为模板更新而自动迁移。
+`pnpm card new my-card --modules "mvu"` 生成当前仓库的 MVU 骨架：框架加载脚本、Zod 结构与注册脚本、四个世界书条目、完整/流式显示及提示词四条更新块正则，以及正则样例。状态栏另外配显示和提示词正则：有界面时渲染固定占位符，无界面时仅隐藏它。公开依赖登记在 `dependencies`（模板默认使用随上游自动更新的公开地址，也可按需固定提交），自写内容默认随卡内嵌，也可按 [外链资源](REMOTE-ASSETS.md) 托管。旧卡不会因为模板更新而自动迁移。
 
 | 条目名称 | 设置 | 职责与内容来源 |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ const state = variables?.stat_data;
 
 ## 证据与交付检查
 
-- MVU 固定提交和 Zod 适配器地址由 `templates/modules/mvu/module.json` 与 `maintenance/references.lock.json` 锁定；升级应同时复查解析器、固定提示词、注册器和正则。
+- MVU 与 Zod 适配器的模板默认地址见 `templates/modules/mvu/module.json`，离线参考源码基线由 `maintenance/references.lock.json` 锁定；升级协议应同时复查解析器、固定提示词、注册器和正则。
 - 确认 Schema、初值、更新规则、实际输出路径与 UI 对齐；测试空补丁、数字增量、动态键增删、路径转义、连续解析。
 - 显示/提示词正则只处理视图，保留原消息给 MVU；流式与完整块都要测。
 - `card check/build` 不执行任意卡的 Schema，也不证明真实模型遵守输出格式。实机需验证新开场、一次更新、重生成/swipe、编辑及切换聊天，未做时保留 `runtimeVerified: null`。

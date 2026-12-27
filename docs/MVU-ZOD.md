@@ -4,7 +4,7 @@
 
 ## 源码与注册分离
 
-`src/schema.ts` 是结构定义的单一来源：只导出 `Schema`，不注册事件、不读取宿主状态、不修改变量。注册脚本 import 该结构并调用 `registerMvuSchema`；框架加载脚本单独保留。构建将自写结构合入注册脚本，公开 MVU/适配器保留固定提交 URL 并登记到 `project.json.dependencies`。
+`src/schema.ts` 是结构定义的单一来源：只导出 `Schema`，不注册事件、不读取宿主状态、不修改变量。注册脚本 import 该结构并调用 `registerMvuSchema`；框架加载脚本单独保留。构建将自写结构合入注册脚本，公开 MVU/适配器保留外部 HTTPS URL 并登记到 `project.json.dependencies`（默认随上游自动更新，也可按需固定提交）。
 
 运行时用酒馆助手提供的全局 **Zod 4 `z`**。锁定注册器使用 `instanceof z.ZodObject` 和宿主的 `z.looseObject(shape)` 处理传入结构；Zod 4 的 instanceof 不一定拒绝跨副本对象，但不同版本内部结构仍可能不兼容。因此不把另一份 Zod runtime 打进卡；本地受信任测试显式提供同一个 Zod 4 实例。TypeScript 类型导入不会成为运行时 import。
 
